@@ -1,50 +1,51 @@
-# Welcome to your Expo app 👋
+# Bienvenue CarBooking 👋
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Ce projet est une application [Expo](https://expo.dev) créée avec [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## Get started
+## Bien démarrer
 
-1. Install dependencies
+1. **Installer les dépendances**
 
    ```bash
    npm install
    ```
 
-2. Start the app
+2. **Lancer l’application**
 
    ```bash
-    npx expo start
+   npx expo start
    ```
 
-In the output, you'll find options to open the app in a
+Dans le terminal, vous trouverez plusieurs options pour ouvrir l’application :
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- [build de développement](https://docs.expo.dev/develop/development-builds/introduction/)
+- [émulateur Android](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [simulateur iOS](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), un bac à sable limité pour tester rapidement le développement avec Expo
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Vous pouvez commencer à développer en modifiant les fichiers du dossier **app**.  
+Ce projet utilise le [routing basé sur les fichiers](https://docs.expo.dev/router/introduction).
 
-## Get a fresh project
+## Réinitialiser le projet
 
-When you're ready, run:
+Quand vous êtes prêt à repartir d’un projet vierge, exécutez :
 
 ```bash
 npm run reset-project
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Cette commande déplacera le code de démarrage dans le dossier **app-example** et créera un dossier **app** vide dans lequel vous pourrez commencer à développer.
 
-## Learn more
+## En savoir plus
 
-To learn more about developing your project with Expo, look at the following resources:
+Pour aller plus loin avec le développement de votre projet Expo, consultez :
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- [Documentation Expo](https://docs.expo.dev/) : pour les bases comme pour les sujets avancés via les [guides](https://docs.expo.dev/guides).
+- [Tutoriel « Learn Expo »](https://docs.expo.dev/tutorial/introduction/) : un pas-à-pas pour créer un projet qui tourne sur Android, iOS et le web.
 
-## Join the community
+## Rejoindre la communauté
 
-Join our community of developers creating universal apps.
+Rejoignez la communauté de développeurs qui créent des applications universelles avec Expo.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- [Expo sur GitHub](https://github.com/expo/expo) : consultez la plateforme open source et contribuez.
+- [Communauté Discord](https://chat.expo.dev) : discutez avec d’autres utilisateurs d’Expo et posez vos questions.

@@ -1,0 +1,300 @@
+## Étude UML – Application « CarBooking »
+
+Ce document présente une **vue UML** de l’application mobile CarBooking afin d’aider les développeurs francophones à comprendre la structure et les principaux flux du système.
+
+---
+
+### 1. Diagramme de cas d’utilisation (Use Case)
+
+Acteurs principaux :
+
+- **Utilisateur** (voyageur)
+- **Système de paiement** (simulé dans cette version)
+- **Service de notification** (email / SMS simulés)
+
+```mermaid
+%% Diagramme de cas d’utilisation – Vue simplifiée
+flowchart TB
+    subgraph Utilisateur[Acteur : Utilisateur]
+    end
+
+    subgraph Systeme[Système CarBooking]
+      UC_Rechercher[Rechercher un trajet]
+      UC_ChoisirTrajet[Choisir un trajet]
+      UC_ChoisirSieges[Choisir des sièges]
+      UC_Payer[Payer la réservation]
+      UC_ConsulterTicket[Consulter le ticket]
+      UC_ConsulterHist[Consulter l'historique des réservations]
+      UC_GererProfil[Gérer son profil]
+      UC_Auth[Créer un compte / Se connecter]
+    end
+
+    Utilisateur --> UC_Rechercher
+    Utilisateur --> UC_ChoisirTrajet
+    Utilisateur --> UC_ChoisirSieges
+    Utilisateur --> UC_Payer
+    Utilisateur --> UC_ConsulterTicket
+    Utilisateur --> UC_ConsulterHist
+    Utilisateur --> UC_GererProfil
+    Utilisateur --> UC_Auth
+```
+
+Commentaires :
+
+- Le **parcours standard** est : Rechercher → Choisir un trajet → Choisir des sièges → Payer → Consulter le ticket.
+- Les cas d’utilisation **profil** et **authentification** sont transverses au reste du parcours.
+
+---
+
+### 2. Diagramme de classes logique (niveau front / services)
+
+Objectif : représenter la structure logique des données et principaux services côté client.
+
+```mermaid
+%% Diagramme de classes – Vue logique principale
+classDiagram
+    class Trip {
+      +id: string
+      +from: string
+      +to: string
+      +companyId: string
+      +departureTime: string
+      +arrivalTime: string
+      +price: number
+      +availableSeats: number
+      +totalSeats: number
+      +busType: string
+    }
+
+    class TripLocation {
+      +city: string
+      +terminal: string
+      +address: string
+    }
+
+    class TripSeat {
+      +id: string
+      +row: number
+      +number: string
+      +isOccupied: boolean
+      +isPremium: boolean
+      +price: number
+      +features: string[]
+    }
+
+    class TripDetail {
+      +id: string
+      +departureLocation: TripLocation
+      +arrivalLocation: TripLocation
+      +seats: TripSeat[]
+      +busType: string
+      +features: string[]
+    }
+
+    class Booking {
+      +id: string
+      +tripId: string
+      +seats: string[]
+      +status: BookingStatus
+      +passengerName: string
+      +passengerEmail: string
+      +passengerPhone: string
+      +paymentAmount: number
+      +paymentMethod: string
+      +paymentStatus: string
+      +createdAt: string
+      +updatedAt: string
+    }
+
+    class BookingStatus {
+      <<enumeration>>
+      pending
+      confirmed
+      cancelled
+      completed
+    }
+
+    class PaymentDetails {
+      +amount: number
+      +method: string
+      +cardNumber?: string
+      +expiry?: string
+      +cvv?: string
+    }
+
+    class User {
+      +id: string
+      +email: string
+      +name: string
+      +phone: string
+    }
+
+    class AuthState {
+      +user: User | null
+      +token: string | null
+      +loading: boolean
+      +error: string | null
+    }
+
+    class BookingState {
+      +selectedTrip: TripDetail | null
+      +selectedSeats: TripSeat[]
+      +bookingReference: string | null
+      +paymentStatus: string
+    }
+
+    class TripService {
+      +searchTrips(params): Promise~Trip[]~
+    }
+
+    class BookingService {
+      +createBooking(details): Promise~Booking~
+      +getBooking(bookingId): Booking
+      +getPassengerBookings(phone): Booking[]
+      +cancelBooking(bookingId): Promise~boolean~
+    }
+
+    class PaymentService {
+      +processPayment(details: PaymentDetails): Promise~PaymentResult~
+    }
+
+    class NotificationService {
+      +sendNotification(data): Promise~void~
+    }
+
+    %% Relations
+    TripDetail "1" --> "1" TripLocation : departure
+    TripDetail "1" --> "1" TripLocation : arrival
+    TripDetail "1" --> "many" TripSeat : seats
+
+    Booking "1" --> "1" BookingStatus
+    Booking "1" --> "1" Trip : trip
+
+    BookingState "1" --> "0..1" TripDetail : selectedTrip
+    BookingState "1" --> "0..*" TripSeat : selectedSeats
+
+    AuthState "1" --> "0..1" User : user
+
+    TripService --> Trip
+    BookingService --> Booking
+    PaymentService --> PaymentDetails
+    NotificationService --> Booking
+```
+
+Commentaires pour les développeurs :
+
+- La **structure réelle** des types est visible dans `types/` (ex. `types/trip.ts`, `types/seat.ts`, `types/ticket.ts`), ce diagramme est une **vue simplifiée**.
+- Les services (`tripService.ts`, `bookingService.ts`, etc.) encapsulent la logique métier et pourront plus tard appeler une **API backend réelle**.
+- Les états `AuthState` et `BookingState` correspondent respectivement au **store Redux** et au **contexte de réservation** (`BookingContext`).
+
+---
+
+### 3. Diagramme de séquence – Parcours de réservation
+
+Ce diagramme illustre le scénario standard : l’utilisateur cherche un trajet, choisit, sélectionne ses sièges, paye et obtient un ticket.
+
+```mermaid
+%% Diagramme de séquence – Parcours complet de réservation
+sequenceDiagram
+    actor U as Utilisateur
+    participant Home as Écran Accueil<br/>(/index)
+    participant BusList as Écran Liste Trajets<br/>(/bus-list)
+    participant SeatSel as Écran Sélection Sièges<br/>(/seat-selection)
+    participant Payment as Écran Paiement<br/>(/payment)
+    participant Confirm as Écran Confirmation/Ticket<br/>(/ticket)
+    participant BCtx as BookingContext
+    participant TripSvc as tripService
+    participant BookSvc as bookingService
+    participant PaySvc as paymentService
+    participant NotifSvc as notificationService
+
+    U->>Home: Saisit from / to / date<br/>Clique "Rechercher"
+    Home->>BusList: navigate(/bus-list, params)
+
+    BusList->>TripSvc: searchTrips(params)
+    TripSvc-->>BusList: liste de Trip
+    U->>BusList: Sélectionne un trajet
+    BusList->>BCtx: setSelectedTrip(trip)
+    BusList->>SeatSel: navigate(/seat-selection)
+
+    U->>SeatSel: Choisit des sièges
+    SeatSel->>BCtx: setSelectedSeats(seats)
+    SeatSel->>Payment: navigate(/payment)
+
+    U->>Payment: Saisit infos passager + paiement<br/>Clique "Payer"
+    Payment->>PaySvc: processPayment(paymentDetails)
+    alt Paiement OK
+        PaySvc-->>Payment: PaymentResult(success)
+        Payment->>BookSvc: createBooking(details)
+        BookSvc->>NotifSvc: sendNotification(email + sms)
+        BookSvc-->>Payment: Booking(bookingId, ...)
+        Payment->>BCtx: setBookingReference(bookingId)
+        Payment->>BCtx: setPaymentStatus("completed")
+        Payment->>Confirm: navigate(/ticket, params)
+        U->>Confirm: Consulte le ticket
+    else Paiement KO
+        PaySvc-->>Payment: PaymentResult(error)
+        Payment->>BCtx: setPaymentStatus("failed")
+        Payment-->>U: Affiche message d'erreur
+    end
+```
+
+---
+
+### 4. Diagramme de séquence – Authentification
+
+```mermaid
+%% Diagramme de séquence – Connexion utilisateur
+sequenceDiagram
+    actor U as Utilisateur
+    participant Login as Écran Login<br/>(/auth/login)
+    participant Store as Redux Store<br/>(authSlice)
+    participant AuthSvc as mockAuthService
+
+    U->>Login: Saisit email + mot de passe<br/>Clique "Se connecter"
+    Login->>Store: dispatch(loginStart)
+    Login->>AuthSvc: login(credentials)
+
+    alt Succès
+        AuthSvc-->>Login: { user, token }
+        Login->>Store: dispatch(loginSuccess({ user, token }))
+        Login-->>U: Redirection vers écran principal
+    else Échec
+        AuthSvc-->>Login: erreur
+        Login->>Store: dispatch(loginFailure(error))
+        Login-->>U: Message d'erreur
+    end
+```
+
+---
+
+### 5. Correspondance UML ↔ Code
+
+- **Cas d’utilisation** :
+  - Implémentés principalement par les **écrans dans `app/`** (fichiers `index.tsx`, `bus-list.tsx`, `seat-selection/index.tsx`, `payment/index.tsx`, `ticket/index.tsx`, `bookings.tsx`, `profile.tsx`, `auth/login.tsx`, `auth/register.tsx`).
+- **Classes métier / données** :
+  - Définies dans `types/` (`trip.ts`, `seat.ts`, `ticket.ts`, `payment.ts`, etc.).
+- **Services UML** :
+  - `TripService` ↔ `services/tripService.ts`
+  - `BookingService` ↔ `services/bookingService.ts`
+  - `PaymentService` ↔ `services/paymentService.ts`
+  - `NotificationService` ↔ `services/notificationService.ts`
+- **États UML (`AuthState`, `BookingState`)** :
+  - `AuthState` ↔ `store/authSlice.ts` + `store/store.ts`
+  - `BookingState` ↔ `context/BookingContext.tsx`
+
+---
+
+### 6. Comment utiliser ce document
+
+- Les développeurs peuvent :
+  - Importer les blocs `mermaid` dans un outil compatible (VS Code avec extension Mermaid, sites de rendu Mermaid, etc.).
+  - S’en servir comme **base de discussion** pour faire évoluer le modèle (ajout d’entités, de services réels, etc.).
+  - Vérifier la **cohérence** entre le modèle UML et l’implémentation concrète (types, services, écrans).
+
+En résumé, cette étude UML donne une vision **macro** de l’application CarBooking, de ses acteurs, de ses données principales et de ses flux. Elle doit aider les développeurs à :
+
+- se repérer rapidement dans le code,
+- identifier où implémenter les nouvelles fonctionnalités,
+- planifier l’intégration future avec un backend réel.
+
